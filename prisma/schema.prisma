@@ -11,6 +11,7 @@ model Usuario {
   nome      String
   email     String     @unique
   senha     String
+  firebaseUid String? @unique
   avatar    String?
   cidade    String?
   idade     Int?

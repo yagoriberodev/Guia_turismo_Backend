@@ -1,0 +1,9 @@
+import { AppError } from './AppError';
+
+export function jwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new AppError('Autenticação indisponível.', 503);
+  }
+  return secret;
+}

@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../utils/AppError';
+import { jwtSecret } from '../utils/jwtSecret';
 
 // Estendendo o tipo Request do Express para podermos injetar o id do usuário nela
 declare module 'express-serve-static-core' {
@@ -28,7 +29,7 @@ export function authMiddleware(
   }
 
   const token = partes[1];
-  const secret = process.env.JWT_SECRET || 'chave_secreta_padrao';
+  const secret = jwtSecret();
 
   try {
     // Verifica a validade do token

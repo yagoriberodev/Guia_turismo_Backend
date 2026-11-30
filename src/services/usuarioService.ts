@@ -2,6 +2,10 @@ import prisma from '../prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../utils/AppError';
+import { randomBytes } from 'node:crypto';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { jwtSecret } from '../utils/jwtSecret';
 
 export type DadosUsuario = {
   nome: string;
@@ -19,6 +23,44 @@ export type DadosUsuario = {
 };
 
 export class UsuarioService {
+  async loginGoogle(idToken: unknown) {
+    if (typeof idToken !== 'string' || !idToken || idToken.length > 8192) {
+      throw new AppError('Informe um token do Firebase válido.', 400);
+    }
+    const projectId = process.env.FIREBASE_PROJECT_ID;
+    if (!projectId) throw new AppError('Login Google indisponível.', 503);
+    const app = getApps()[0] ?? initializeApp({ projectId });
+    const identidade = await getAuth(app).verifyIdToken(idToken).catch(() => {
+      throw new AppError('Token do Firebase inválido.', 401);
+    });
+    if (identidade.firebase.sign_in_provider !== 'google.com' ||
+        !identidade.email_verified || !identidade.email) {
+      throw new AppError('Entre com uma conta Google verificada.', 401);
+    }
+    const secret = jwtSecret();
+    let usuario = await prisma.usuario.findUnique({ where: { firebaseUid: identidade.uid } });
+    if (!usuario) {
+      const email = identidade.email.toLowerCase();
+      const existente = await prisma.usuario.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+      });
+      if (existente) throw new AppError('Este e-mail já está cadastrado. Entre com sua senha.', 409);
+      usuario = await prisma.usuario.upsert({
+        where: { firebaseUid: identidade.uid },
+        update: {},
+        create: {
+          firebaseUid: identidade.uid,
+          email,
+          nome: identidade.name || email,
+          avatar: identidade.picture,
+          senha: await bcrypt.hash(randomBytes(32).toString('hex'), 10),
+        },
+      });
+    }
+    const { id, nome, email, avatar } = usuario;
+    return { token: jwt.sign({ id }, secret, { expiresIn: '1d' }), usuario: { id, nome, email, avatar } };
+  }
+
   // Cria um novo usuário
   async criarUsuario(dados: DadosUsuario) {
     // Verifica se já existe um usuário com o mesmo email
@@ -78,7 +120,7 @@ export class UsuarioService {
     }
 
     // Gera um token JWT contendo o ID do usuário (válido por 1 dia)
-    const secret = process.env.JWT_SECRET || 'chave_secreta_padrao';
+    const secret = jwtSecret();
     const token = jwt.sign({ id: usuario.id }, secret, { expiresIn: '1d' });
 
     return {

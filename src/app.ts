@@ -27,7 +27,7 @@ const limiter = rateLimit({
 app.use(limiter);
 
 // Permite que a API entenda requisições no formato JSON
-app.use(express.json());
+app.use(express.json({ limit: '768kb' }));
 
 // Documentação da API com Swagger
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));

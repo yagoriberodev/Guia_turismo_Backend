@@ -4,6 +4,11 @@ import { UsuarioService } from '../services/usuarioService';
 const usuarioService = new UsuarioService();
 
 export class UsuarioController {
+  async loginGoogle(req: Request, res: Response) {
+    const data = await usuarioService.loginGoogle(req.body?.idToken);
+    res.json({ status: 'success', data });
+  }
+
   // Lida com a requisição de criação de usuário
   async criar(req: Request, res: Response) {
     const { 

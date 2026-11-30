@@ -8,6 +8,7 @@ const usuarioController = new UsuarioController();
 // Rotas públicas (não exigem token de autenticação)
 usuarioRoutes.post('/usuarios', usuarioController.criar);
 usuarioRoutes.post('/login', usuarioController.login);
+usuarioRoutes.post('/login/google', usuarioController.loginGoogle);
 
 import { adminMiddleware } from '../middlewares/adminMiddleware';
 
